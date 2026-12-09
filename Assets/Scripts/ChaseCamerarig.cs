@@ -1,21 +1,19 @@
+using Photon.Pun;
 using UnityEngine;
 
-public class ChaseCamerarig : MonoBehaviour
+public class ChaseCamerarig : MonoBehaviourPun
 {
     [SerializeField] private GameObject rootObject; // ここ配下から Model を探す（PlayerRootなど）
     [SerializeField] private string modelTag = "Model";
 
     private Transform model;
 
-    // void Start()
-    // {
-    //     model = FindModel(rootObject);
-    // }
-
     void LateUpdate()
     {
-        transform.position = model.position;
-        transform.rotation = model.rotation;
+        // Remote copies receive their pose from PhotonTransformView.
+        if (!photonView.IsMine || model == null) return;
+
+        transform.SetPositionAndRotation(model.position, model.rotation);
     }
 
     /// <summary>

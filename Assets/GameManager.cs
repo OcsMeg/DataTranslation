@@ -151,7 +151,7 @@ public class GameManager : MonoBehaviourPunCallbacks
         if (PlayerMode.GetSelectedPlayMode() != PlayerMode.PlayMode.GOD)
         {
             CreatePhotonAvatar createPhotonAvatar = player.GetComponent<CreatePhotonAvatar>();
-            createPhotonAvatar.ExecuteCreatePhotonAvatar();
+            createPhotonAvatar.ExecuteCreatePhotonAvatar(camera);
         }
     }
 
