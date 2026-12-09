@@ -1,89 +1,48 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
 using Photon.Pun;
+using UnityEngine;
 
 public class CreatePhotonAvatar : MonoBehaviourPunCallbacks
 {
-    private GameObject masterPlayerObject;
-    private GameObject[]    rootTargets = new GameObject[3];
-    private GameObject _stateManager;
-    private CharacterController _controller;
-    [SerializeField] GameObject[] Targets = new GameObject[3];
-    private bool isCreated = false;
+    [SerializeField] private GameObject[] Targets = new GameObject[3];
 
-    private void OnCreate()
+    private readonly string[] anchorTags = { "CameraRig", "LHandTargetAnchor", "RHandTargetAnchor" };
+    private readonly Transform[] anchors = new Transform[3];
+    private Transform[] rigTransforms;
+
+    public void ExecuteCreatePhotonAvatar(GameObject cameraRig)
     {
-
-        rootTargets[0] = GameObject.FindGameObjectWithTag("CameraRig");
-        if (rootTargets[0] == null)
-        {
-            Debug.LogError("CameraRig object not found! Check the tag and its active status in the scene.");
-        }
-        else
-        {
-            rootTargets[0].SetActive(true);
-        }
-
-        // rootTargets[1] = GameObject.FindGameObjectWithTag("TrackingSpace");
-        // if (rootTargets[1] == null)
-        // {
-        //     Debug.LogError("TrackingSpace object not found! Check the tag and its active status in the scene.");
-        // }
-        // else
-        // {
-        //     rootTargets[1].SetActive(true);
-        // }
-
-        // rootTargets[1] を LHandTargetAnchor で取得
-        rootTargets[1] = GameObject.FindGameObjectWithTag("LHandTargetAnchor");
-        if (rootTargets[1] == null)
-        {
-            Debug.LogError("LHandTargetAnchor object not found! Check the tag and its active status in the scene.");
-        }
-        else
-        {
-            rootTargets[1].SetActive(true);
-        }
-
-        // rootTargets[2] を RHandTargetAnchor で取得
-        rootTargets[2] = GameObject.FindGameObjectWithTag("RHandTargetAnchor");
-        if (rootTargets[2] == null)
-        {
-            Debug.LogError("RHandTargetAnchor object not found! Check the tag and its active status in the scene.");
-        }
-        else
-        {
-            rootTargets[2].SetActive(true);
-        }
-        
-        if (rootTargets[0] != null && rootTargets[1] != null && rootTargets[2] != null)
-        {
-            isCreated = true;
-        }
+        // Include controller anchors that XR may enable after room entry.
+        rigTransforms = cameraRig.GetComponentsInChildren<Transform>(true);
     }
 
-    void Update()
+    private void Update()
     {
-        if (!photonView.IsMine)
+        if (rigTransforms == null || !photonView.IsMine) return;
+
+        for (int i = 0; i < anchors.Length && i < Targets.Length; i++)
         {
-            return;
-        }
-        if (isCreated)
-        {
-            for (int i = 0; i < 3; i++)
+            if (Targets[i] == null) continue;
+
+            if (anchors[i] == null || !anchors[i].gameObject.activeInHierarchy)
             {
-                Targets[i].transform.position = rootTargets[i].transform.position;
-                Targets[i].transform.rotation = rootTargets[i].transform.rotation;
+                anchors[i] = FindActiveAnchor(anchorTags[i]);
             }
 
+            if (anchors[i] != null)
+            {
+                Targets[i].transform.SetPositionAndRotation(anchors[i].position, anchors[i].rotation);
+            }
         }
     }
 
-    public void ExecuteCreatePhotonAvatar()
+    private Transform FindActiveAnchor(string tagName)
     {
-        OnCreate();
-        Debug.Log("CreatePhotonAvatar");
+        foreach (Transform candidate in rigTransforms)
+        {
+            if (candidate != null && candidate.gameObject.activeInHierarchy && candidate.CompareTag(tagName))
+                return candidate;
+        }
+
+        return null;
     }
 }
